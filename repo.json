@@ -3,11 +3,11 @@
     "Author": "Shikisai-XXII",
     "Name": "更好的幻化管理",
     "InternalName": "GlamourShelf",
-    "AssemblyVersion": "0.6.5.0",
+    "AssemblyVersion": "0.7.4.0",
     "RepoUrl": "https://github.com/Shikisai-XXII/DalamudPlugins",
     "IconUrl": "https://raw.githubusercontent.com/Shikisai-XXII/DalamudPlugins/main/icon.png",
-    "Description": "合并检索投影台与收藏柜装备，支持保存、分类和分享本地幻化模板。可记录其他玩家的搭配，导入石之家光之收藏家方案。整套试穿为实验性功能。输入 /gshelf 打开。",
-    "Punchline": "装备检索、搭配收藏与幻化方案导入",
+    "Description": "合并检索投影台与收藏柜装备，支持保存、分类和分享本地幻化模板。可记录其他玩家的搭配，导入石之家光之收藏家方案。支持用当前穿搭更新铭牌肖像、对比两套衣饰和逐帧定格。整套试穿为实验性功能。输入 /gshelf 打开。",
+    "Punchline": "衣橱检索、搭配管理与铭牌换装",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
     "LoadRequiredState": 1,
@@ -17,10 +17,10 @@
       "glamour",
       "utility"
     ],
-    "DownloadLinkInstall": "https://raw.githubusercontent.com/Shikisai-XXII/DalamudPlugins/main/GlamourShelf-0.6.5.zip",
-    "DownloadLinkUpdate": "https://raw.githubusercontent.com/Shikisai-XXII/DalamudPlugins/main/GlamourShelf-0.6.5.zip",
-    "DownloadLinkTesting": "https://raw.githubusercontent.com/Shikisai-XXII/DalamudPlugins/main/GlamourShelf-0.6.5.zip",
-    "LastUpdate": 1798190574,
-    "Changelog": "以后会有更好的UI和其他功能，敬请期待"
+    "DownloadLinkInstall": "https://raw.githubusercontent.com/Shikisai-XXII/DalamudPlugins/main/GlamourShelf-0.7.4.zip",
+    "DownloadLinkUpdate": "https://raw.githubusercontent.com/Shikisai-XXII/DalamudPlugins/main/GlamourShelf-0.7.4.zip",
+    "DownloadLinkTesting": "https://raw.githubusercontent.com/Shikisai-XXII/DalamudPlugins/main/GlamourShelf-0.7.4.zip",
+    "LastUpdate": 1798251484,
+    "Changelog": "追加了名牌相关的一点新功能，本地模板支持检索投影台/收藏柜内的同模装备并替换"
   }
 ]
