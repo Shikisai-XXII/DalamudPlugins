@@ -1,0 +1,115 @@
+name: Sync GlamourShelf from Almond
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync-glamourshelf.yml']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish the validated stable release'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '23 */6 * * *'
+
+permissions:
+  contents: write
+concurrency:
+  group: sync-glamourshelf
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Validate Gitee feed and stable ZIP
+        run: |
+          python3 - <<'PY'
+          import io, json, re, urllib.request, zipfile
+          from pathlib import Path
+          from urllib.parse import urlsplit
+          
+          SOURCE = "https://gitee.com/chainya/almond-plugins-cn/raw/master/pluginmaster.json"
+          NAME = "GlamourShelf"
+          BASE = "/chainya/almond-plugins-cn/"
+          
+          def fetch(url, limit):
+              with urllib.request.urlopen(url, timeout=45) as response:
+                  if urlsplit(response.geturl()).scheme != "https":
+                      raise ValueError("HTTPS required")
+                  data = response.read(limit + 1)
+                  if len(data) > limit:
+                      raise ValueError("Response too large")
+                  return data
+          
+          def one(items):
+              if not isinstance(items, list):
+                  raise ValueError("Expected a plugin list")
+              found = [item for item in items if item.get("InternalName") == NAME]
+              if len(found) != 1:
+                  raise ValueError("Expected exactly one GlamourShelf entry")
+              return found[0]
+          
+          def version(value):
+              if not re.fullmatch(r"[0-9]+(?:\.[0-9]+){1,3}", value):
+                  raise ValueError("Invalid version")
+              return tuple(map(int, value.split(".")))
+          
+          def verify(data, item):
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  for name in (NAME + ".json", NAME + ".dll"):
+                      if z.namelist().count(name) != 1:
+                          raise ValueError("Package layout mismatch")
+                  if z.getinfo(NAME + ".json").file_size > 512000:
+                      raise ValueError("Manifest too large")
+                  manifest = json.loads(z.read(NAME + ".json").decode("utf-8-sig"))
+                  for key in ("InternalName", "AssemblyVersion", "DalamudApiLevel"):
+                      if manifest[key] != item[key]:
+                          raise ValueError("Package mismatch: " + key)
+                  with z.open(NAME + ".dll") as f:
+                      if f.read(2) != b"MZ":
+                          raise ValueError("Invalid DLL header")
+          
+          def sync(local, remote):
+              old, item = one(local), one(remote)
+              if version(item["AssemblyVersion"]) <= version(old["AssemblyVersion"]):
+                  return False
+              if item.get("IsTestingExclusive") or item.get("IsHide") or not item.get("DalamudApiLevel"):
+                  raise ValueError("Not a visible stable release")
+              link = item["DownloadLinkInstall"]
+              url = urlsplit(link)
+              print("Upstream stable package:", ascii(url.netloc + url.path)[:300])
+              if (url.scheme != "https" or url.netloc != "gitee.com" or
+                  not url.path.startswith(BASE) or re.search(r"[\\%]|(?:^|/)\.\.(?:/|$)", url.path)):
+                  raise ValueError("Review unexpected download origin or path")
+              verify(fetch(link, 64*1024*1024), item)
+              result = {k:v for k,v in item.items() if k not in (
+                  "Disabled","Testing","ScheduledForDeletion","InstalledFromUrl","WorkingPluginId",
+                  "TestingAssemblyVersion","TestingDalamudApiLevel","_Dip17Channel")}
+              result["DownloadLinkUpdate"] = result["DownloadLinkTesting"] = link
+              local[local.index(old)] = result
+              return True
+          
+          if __name__ == "__main__":
+              path = Path("repo.json")
+              local = json.loads(path.read_text(encoding="utf-8-sig"))
+              remote = json.loads(fetch(SOURCE, 8*1024*1024).decode("utf-8-sig"))
+              if sync(local, remote):
+                  path.write_text(json.dumps(local, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+                  print("Validated GlamourShelf", one(local)["AssemblyVersion"])
+              else:
+                  print("No newer version")
+          PY
+      - name: Publish only repo.json
+        if: github.event_name != 'workflow_dispatch' || inputs.publish
+        run: |
+          git diff --quiet -- repo.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- repo.json
+          git commit -m "Sync GlamourShelf stable release from Almond" -- repo.json
+          git push origin HEAD:main
